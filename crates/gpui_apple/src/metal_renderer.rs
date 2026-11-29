@@ -310,10 +310,8 @@ impl MetalRenderer {
         // https://developer.apple.com/documentation/metal/managing-your-game-window-for-metal-in-macos
         layer.set_opaque(!transparent);
         layer.set_maximum_drawable_count(3);
-        // Allow texture reading for visual tests and UI automation screenshots
-        // (captures without ScreenCaptureKit). Only debug builds pay the
-        // presentation cost, even when `test-support` is compiled in.
-        #[cfg(all(feature = "test-support", debug_assertions))]
+        // A backdrop blur reads what the frame has drawn so far. With a readable drawable it
+        // reads it in place; otherwise every such frame needs a window-sized copy of its own.
         layer.set_framebuffer_only(false);
         objc2_layer.setAllowsNextDrawableTimeout(false);
         objc2_layer.setNeedsDisplayOnBoundsChange(true);
@@ -1071,9 +1069,11 @@ impl MetalRenderer {
         let alpha = if self.opaque { 1. } else { 0. };
         let filtered =
             filters_enabled() && (!scene.effects.is_empty() || !scene.backdrops.is_empty());
-        // Backdrops read what the frame has drawn so far, which a drawable cannot be sampled from,
-        // so a frame carrying them is drawn offscreen and blitted back at the end.
-        let mirrored = filtered && !scene.backdrops.is_empty();
+        // Backdrops read what the frame has drawn so far. A target that cannot be sampled has
+        // such a frame drawn offscreen and blitted back at the end.
+        let mirrored = filtered
+            && !scene.backdrops.is_empty()
+            && !texture.usage().contains(metal::MTLTextureUsage::ShaderRead);
         let main_texture = match mirrored {
             true => self.filter_texture(FilterTarget::Frame, viewport_size),
             false => texture.to_owned(),
