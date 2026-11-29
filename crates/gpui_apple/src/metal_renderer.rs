@@ -309,7 +309,7 @@ impl MetalRenderer {
         // Support direct-to-display rendering if the window is not transparent
         // https://developer.apple.com/documentation/metal/managing-your-game-window-for-metal-in-macos
         layer.set_opaque(!transparent);
-        layer.set_maximum_drawable_count(3);
+        layer.set_maximum_drawable_count(2);
         // A backdrop blur reads what the frame has drawn so far. With a readable drawable it
         // reads it in place; otherwise every such frame needs a window-sized copy of its own.
         layer.set_framebuffer_only(false);
